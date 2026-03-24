@@ -1,0 +1,50 @@
+Custom C Shell - Code Documentation
+
+General System Description
+This project implements a custom command-line interpreter (shell) in C for UNIX/Linux environments. It mimics the basic behavior of standard shells (like bash or sh) by providing a prompt, reading user input, and executing system commands. The shell supports standard foreground command execution, input/output redirection, and inter-process communication via pipes.
+
+Core Features & Concepts
+
+Process Management: Uses system calls like fork(), execvp(), and waitpid() to create child processes, execute programs, and synchronize with the parent shell.
+
+I/O Redirection: Allows users to redirect standard input and output to files using < (read from file), > (write to file/overwrite), and >> (append to file). This is achieved using open() and the dup2() system call to duplicate file descriptors.
+
+Piping: Supports connecting the standard output of one command to the standard input of another using the | operator, implemented via the pipe() system call.
+
+Function Breakdown
+
+main() (The REPL Loop):
+The main Read-Eval-Print Loop of the shell. It continuously prints the prompt (my_shell$ ), reads the user's input using fgets(), removes trailing newlines, and determines the execution path. If it detects a pipe character (|), it calls execute_piped_command(); otherwise, it calls execute_simple_command().
+
+execute_simple_command(char *cmd):
+Handles standard, single commands.
+
+Tokenizes the input string into an array of arguments (argv).
+
+Checks for the built-in exit command to cleanly terminate the shell.
+
+Forks a single child process. The child calls handle_redirection() and then execvp() to replace its memory space with the requested program. The parent process waits for the child to finish using waitpid().
+
+handle_redirection(char **argv):
+A helper function called within the child process before execution.
+
+It scans the argv array for redirection symbols (>, >>, <).
+
+If found, it opens the target file with the appropriate flags (e.g., O_WRONLY | O_CREAT | O_TRUNC for >).
+
+It uses dup2() to redirect STDIN_FILENO or STDOUT_FILENO to the newly opened file descriptor.
+
+It isolates the command from the redirection symbols by inserting a NULL pointer into the argv array at the position of the symbol, ensuring execvp() only tries to execute the actual command and its arguments.
+
+execute_piped_command(char *cmd):
+Handles complex commands containing a single pipe (|).
+
+Splits the input into a left_cmd and a right_cmd.
+
+Creates a pipe using pipe(pipefd).
+
+Child 1 (Left): Forks a process for the left command. It closes the read end of the pipe, redirects its standard output to the pipe's write end using dup2(), parses its arguments, checks for any internal redirection, and executes.
+
+Child 2 (Right): Forks a second process for the right command. It closes the write end of the pipe, redirects its standard input to the pipe's read end, parses arguments, and executes.
+
+Parent: Closes both ends of the pipe to prevent deadlocks and waits for both child processes to complete.

@@ -1,0 +1,33 @@
+Bookstore Management System - Code Documentation
+
+General System Description
+This project implements an in-memory database system in C to manage a bookstore's inventory and its contributing authors. It mimics a relational database by handling a Many-to-Many relationship between "Books" and "Authors" using a junction structure (associative entity). The system provides full CRUD (Create, Read, Update, Delete) capabilities and ensures data persistence by saving and loading the database state to and from text files.
+
+Data Structures (The "Database Schema")
+The system uses dynamically allocated arrays (malloc, realloc) to store records in memory, avoiding hardcoded limits on the number of entries:
+
+book: Stores the book's title (dynamic string), release year, and price.
+
+author: Stores an auto-incremented writer_id, name, surname, and a counter for the number of books they have written.
+
+writes: Acts as a Join Table (Junction Entity). It maps a writer_id to a book title, allowing multiple authors to be assigned to a single book, and multiple books to be assigned to a single author.
+
+Core Features & Algorithms
+
+Efficient Searching (Binary Search): To optimize performance, the system maintains the book_arr and author_arr in a sorted state during insertions. This allows the use of the Binary Search algorithm (binary_search_author_id, binary_search_book_title) to achieve O(logn) time complexity when looking up specific records.
+
+Data Insertion & Auto-Increment:
+When adding a new author (insert_author), the system automatically generates a unique ID based on the previous entries. When a book is added (insert_book), the user can specify multiple authors. If an author doesn't exist, the system dynamically creates them before linking them to the book in the writes array.
+
+Relational Integrity (Smart Deletion):
+The deletion logic is designed to maintain database integrity:
+
+delete_book(): Removes the book and safely cleans up any corresponding links in the writes array, updating the num_of_books counter for the affected authors.
+
+delete_author(): Features advanced logic to detect monographs (books written exclusively by the author being deleted). If a book has no other co-authors, deleting the author will completely delete the book from the system. If the book has co-authors, only the specific author's link is removed.
+
+File I/O (Persistence):
+The load_data() and save_data() functions are called at the start and end of the program, respectively. They read and write the dynamic arrays to authors.txt, books.txt, and writes.txt, ensuring that no data is lost between executions.
+
+Memory Management:
+Strings (char *) and arrays are allocated dynamically using a custom start_string helper. Upon exiting, the program systematically frees all allocated memory to prevent memory leaks.

@@ -1,0 +1,41 @@
+Client-Server Banking System - Code Documentation
+
+General System Description
+This project implements a concurrent network banking system using TCP/IP Sockets in a UNIX/Linux environment. The system follows a Client-Server architecture where multiple clients can connect simultaneously to manage their bank accounts (deposits, withdrawals, and currency exchanges). Data consistency and persistence are ensured through file I/O operations protected by POSIX File Locks.
+
+The system consists of three main files:
+
+1. common.h (Shared Definitions and Payloads)
+This header file contains the necessary network libraries and defines the communication protocol between the client and the server.
+
+Constants: Defines the server PORT (8080) and the database filename (bank_data.txt).
+
+Request & Response Structures: Defines the exact byte layout of the messages exchanged over the network.
+
+The Request struct contains the transaction type, account ID, amount, and currency information.
+
+The Response struct contains a success flag, a descriptive message, and the updated account balances in both EUR and USD.
+
+Transaction Types: An enum (RequestType) defining supported operations: LOGIN, DEPOSIT, WITHDRAW, EXCHANGE, GET_BALANCE, and EXIT.
+
+2. server.c (The Concurrent TCP Server)
+The server listens for incoming TCP connections and processes banking transactions.
+
+Concurrency: Uses fork() to spawn a new child process for every incoming client connection. This allows the server to handle multiple clients simultaneously without blocking.
+
+Zombie Process Handling: Implements a signal handler (sigchld_handler) using sigaction to automatically reap terminated child processes and prevent memory leaks (zombie processes).
+
+Data Persistence & File Locking: All account data is stored in a text file (bank_data.txt). To prevent race conditions when multiple clients try to access or modify the file at the same time, the server uses POSIX file locking (fcntl with F_SETLKW).
+
+Transaction Logic: Inside the critical section, the server reads the file, finds the requested account (or creates a new one if it doesn't exist), updates the balances according to the requested operation (handling a fixed EUR to USD exchange rate), and rewrites the updated data to the file before releasing the lock.
+
+3. client.c (The TCP Client)
+The client application provides an interactive terminal interface for the user.
+
+Connection: Creates a TCP socket and connects to the server at 127.0.0.1 (localhost) on port 8080.
+
+Authentication: Prompts the user for an Account ID upon startup. If the ID exists, it logs the user in; if not, the server creates a new account automatically.
+
+Interactive Menu: Runs a continuous loop displaying a menu with options to Deposit, Withdraw, Exchange currencies, or Refresh the balance.
+
+Communication: Packages the user's input into a Request struct, sends it to the server via the socket, waits for the Response struct, and prints the success/error messages along with the updated account balances.
